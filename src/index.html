@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Lei de Demeter — Comparativo</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+        --bg: #0d0f14;
+        --surface: #13161e;
+        --border: #1e2330;
+        --bad: #ff4d6d;
+        --bad-dim: #3d1520;
+        --good: #00c47a;
+        --good-dim: #003d2a;
+        --accent: #f0b429;
+        --muted: #5a637a;
+        --text: #cdd6f4;
+        --keyword: #cba6f7;
+        --type: #89dceb;
+        --string: #a6e3a1;
+        --comment: #45475a;
+        --number: #fab387;
+        --fn-color: #89b4fa;
+        --explain-bad-text: #ffb3c1;
+        --explain-good-text: #9ef5d5;
+        --explain-strong: #fff;
+        --h1-color: #fff;
+        --table-h2: #fff;
+        --panel-header-bg: rgba(255,255,255,.02);
+        --grid-line: rgba(255,255,255,.015);
+        }
+
+        body.light {
+        --bg: #f5f6fa;
+        --surface: #ffffff;
+        --border: #dde1ec;
+        --bad: #c8002a;
+        --bad-dim: #fde8ec;
+        --good: #007a50;
+        --good-dim: #e0f7ef;
+        --accent: #a06800;
+        --muted: #8892a4;
+        --text: #2e3347;
+        --keyword: #7c3aed;
+        --type: #0e7490;
+        --string: #16a34a;
+        --comment: #9ca3af;
+        --number: #c2410c;
+        --fn-color: #1d4ed8;
+        --explain-bad-text: #6b0020;
+        --explain-good-text: #014d33;
+        --explain-strong: #111;
+        --h1-color: #111827;
+        --table-h2: #111827;
+        --panel-header-bg: rgba(0,0,0,.02);
+        --grid-line: rgba(0,0,0,.04);
+        }
+
+        /* theme toggle */
+        .theme-toggle {
+        position: fixed;
+        top: 20px;
+        right: 24px;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .05em;
+        padding: 8px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0,0,0,.25);
+        transition: background .25s, border-color .25s, color .25s, box-shadow .25s;
+        }
+
+        .theme-toggle:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Syne', sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+        transition: background .3s, color .3s;
+        }
+
+        /* grid noise background */
+        body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+        }
+
+        .page {
+        position: relative;
+        z-index: 1;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 60px 24px 80px;
+        }
+
+        /* HEADER */
+        header {
+        text-align: center;
+        margin-bottom: 64px;
+        animation: fadeDown .7s ease both;
+        }
+
+        .tag {
+        display: inline-block;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .72rem;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: 4px;
+        padding: 4px 12px;
+        margin-bottom: 20px;
+        }
+
+        h1 {
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -.02em;
+        color: var(--h1-color);
+        }
+
+        h1 span {
+        color: var(--good);
+        }
+
+        .subtitle {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 1rem;
+        font-weight: 400;
+        max-width: 520px;
+        margin-inline: auto;
+        line-height: 1.6;
+        }
+
+        /* RULE CARD */
+        .rule-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
+        padding: 28px 32px;
+        margin-bottom: 56px;
+        animation: fadeUp .6s .2s ease both;
+        }
+
+        .rule-card h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        }
+
+        .rule-card p {
+        color: var(--text);
+        line-height: 1.7;
+        font-size: .97rem;
+        }
+
+        .rule-card strong { color: var(--h1-color); }
+
+        /* SECTION TITLE */
+        .section-label {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 28px;
+        }
+
+        .section-label .badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .8rem;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 6px;
+        letter-spacing: .05em;
+        }
+
+        .badge.bad { background: var(--bad-dim); color: var(--bad); border: 1px solid var(--bad); }
+        .badge.good { background: var(--good-dim); color: var(--good); border: 1px solid var(--good); }
+
+        .badge .dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        }
+        .badge.bad .dot { background: var(--bad); }
+        .badge.good .dot { background: var(--good); box-shadow: 0 0 8px var(--good); }
+
+        .section-label hr {
+        flex: 1;
+        border: none;
+        border-top: 1px solid var(--border);
+        }
+
+        /* CODE PANEL */
+        .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        animation: fadeUp .6s ease both;
+        }
+
+        .panel.is-bad { border-top: 3px solid var(--bad); }
+        .panel.is-good { border-top: 3px solid var(--good); }
+
+        .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel-header-bg);
+        }
+
+        .panel-title {
+        font-size: .82rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        }
+
+        .panel.is-bad .panel-title { color: var(--bad); }
+        .panel.is-good .panel-title { color: var(--good); }
+
+        .dots { display: flex; gap: 6px; }
+        .dots span {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--border);
+        }
+
+        pre {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .82rem;
+        line-height: 1.75;
+        padding: 24px 28px;
+        overflow-x: auto;
+        tab-size: 4;
+        }
+
+        /* syntax colours */
+        .kw { color: var(--keyword); }
+        .ty { color: var(--type); }
+        .fn { color: var(--fn-color); }
+        .st { color: var(--string); }
+        .cm { color: var(--comment); font-style: italic; }
+        .nu { color: var(--number); }
+        .hi { background: rgba(255,77,109,.18); border-radius: 3px; padding: 1px 4px; }
+        .ok { background: rgba(0,229,160,.15); border-radius: 3px; padding: 1px 4px; }
+
+        /* explanation box */
+        .explain {
+        border-radius: 10px;
+        padding: 18px 22px;
+        font-size: .9rem;
+        line-height: 1.65;
+        margin-bottom: 48px;
+        }
+
+        .explain.bad { background: var(--bad-dim); border-left: 3px solid var(--bad); color: var(--explain-bad-text); }
+        .explain.good { background: var(--good-dim); border-left: 3px solid var(--good); color: var(--explain-good-text); }
+
+        .explain strong { color: var(--explain-strong); }
+
+        /* TABLE */
+        .table-wrap {
+        margin-top: 60px;
+        animation: fadeUp .6s .3s ease both;
+        }
+
+        .table-wrap h2 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--table-h2);
+        margin-bottom: 24px;
+        text-align: center;
+        }
+
+        table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .82rem;
+        }
+
+        thead th {
+        padding: 14px 20px;
+        text-align: left;
+        background: var(--surface);
+        border-bottom: 2px solid var(--border);
+        font-weight: 700;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        }
+
+        thead th:nth-child(1) { color: var(--muted); border-radius: 8px 0 0 0; }
+        thead th:nth-child(2) { color: var(--bad); }
+        thead th:nth-child(3) { color: var(--good); border-radius: 0 8px 0 0; }
+
+        tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background .2s;
+        }
+        tbody tr:hover { background: rgba(255,255,255,.03); }
+
+        td {
+        padding: 14px 20px;
+        color: var(--text);
+        vertical-align: top;
+        }
+
+        td:first-child {
+        color: var(--accent);
+        font-weight: 600;
+        }
+
+        /* FOOTER */
+        footer {
+        text-align: center;
+        margin-top: 72px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: .75rem;
+        color: var(--muted);
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeDown {
+        from { opacity: 0; transform: translateY(-24px); }
+        to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(24px); }
+        to { opacity: 1; transform: translateY(0); }
+        }
+
+        .delay-1 { animation-delay: .1s; }
+        .delay-2 { animation-delay: .2s; }
+        .delay-3 { animation-delay: .3s; }
+        .delay-4 { animation-delay: .4s; }
+
+        /* responsive */
+        @media (max-width: 640px) {
+        pre { font-size: .74rem; padding: 18px 16px; }
+        td, th { padding: 10px 12px; }
+        }
+    </style>
+</head>
+<body>
+<button class="theme-toggle" onclick="document.body.classList.toggle('light'); this.querySelector('.lbl').textContent = document.body.classList.contains('light') ? 'Modo Escuro' : 'Modo Claro';">
+    <span class="lbl">Modo Claro</span>
+</button>
+<div class="page">
+
+    <!-- HEADER -->
+    <header>
+        <div class="tag">Princípios de OOP</div>
+        <h1>Lei de <span>Demeter</span></h1>
+        <p class="subtitle">
+            <strong>"Não fale com estranhos."</strong> Um método deve interagir apenas
+            com seus vizinhos diretos — nunca atravessar cadeias de objetos.
+        </p>
+    </header>
+
+    <!-- RULE CARD -->
+    <div class="rule-card">
+        <h2>Discentes</h2>
+        <p>
+            Alessandra Navegante Corrêa <br> Vinicius Silva dos Santos
+        </p>
+    </div>
+
+    <!-- RULE CARD -->
+    <div class="rule-card">
+        <h2>A Regra</h2>
+        <p>
+            Um método <strong>M</strong> de um objeto <strong>O</strong> só deve chamar métodos de:
+            <br><br>
+            &nbsp;&nbsp; O próprio objeto <strong>O</strong> &nbsp;|&nbsp;
+            Parâmetros recebidos por <strong>M</strong> &nbsp;|&nbsp;
+            Objetos criados dentro de <strong>M</strong> &nbsp;|&nbsp;
+            Atributos diretos de <strong>O</strong>
+            <br><br>
+            Sinal de violação: chamadas encadeadas como <strong>a.getB().getC().fazAlgo()</strong>
+        </p>
+    </div>
+
+    <!-- === EXEMPLO 1: PAPAGAIO === -->
+    <div class="section-label">
+        <span class="badge bad"><span class="dot"></span>EXEMPLO 1 — VIOLAÇÃO</span>
+        <hr/>
+    </div>
+
+    <div class="panel is-bad delay-1">
+        <div class="panel-header">
+            <span class="panel-title"> Sem Lei de Demeter — Papagaio.java</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="cm">// Papagaio expõe seu órgão interno (Siringe) para quem chamar</span>
+<span class="kw">class</span> <span class="ty">Siringe</span> {
+ <span class="kw">public void</span> <span class="fn">emitirSom</span>() {
+ <span class="ty">System</span>.out.<span class="fn">println</span>(<span class="st">"Cantando..."</span>);
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Papagaio</span> {
+ <span class="kw">private</span> <span class="ty">Siringe</span> siringe;
+
+ <span class="cm">// Retorna um objeto interno — abre a estrutura para o mundo externo</span>
+ <span class="kw">public</span> <span class="ty">Siringe</span> <span class="fn">getSiringe</span>() { <span class="kw">return</span> siringe; }
+}
+
+<span class="cm">// Violação: o chamador precisa conhecer Siringe para fazer o Papagaio cantar</span>
+<span class="hi">papagaio.getSiringe().emitirSom()</span>;</pre>
+    </div>
+
+    <div class="explain bad">
+        <strong> Problema:</strong> quem quer que o papagaio cante precisa saber que ele
+        tem uma <code>Siringe</code> — um detalhe interno que não deveria ser exposto.
+        Se a implementação mudar, todos os chamadores quebram.
+    </div>
+
+    <div class="section-label">
+        <span class="badge good"><span class="dot"></span>EXEMPLO 1 — SOLUÇÃO</span>
+        <hr/>
+    </div>
+
+    <div class="panel is-good delay-2">
+        <div class="panel-header">
+            <span class="panel-title"> Com Lei de Demeter — Papagaio.java</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="cm">// Papagaio encapsula o comportamento — o chamador não precisa saber de Siringe</span>
+<span class="kw">class</span> <span class="ty">Siringe</span> {
+ <span class="kw">public void</span> <span class="fn">emitirSom</span>() {
+ <span class="ty">System</span>.out.<span class="fn">println</span>(<span class="st">"Cantando..."</span>);
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Papagaio</span> {
+ <span class="kw">private</span> <span class="ty">Siringe</span> siringe;
+
+ <span class="cm">// Papagaio expõe o comportamento, não o órgão interno</span>
+ <span class="kw">public void</span> <span class="fn">cantar</span>() {
+ siringe.<span class="fn">emitirSom</span>();
+ }
+}
+
+<span class="cm">// Simples, direto, sem depender de Siringe</span>
+<span class="ok">papagaio.cantar()</span>;</pre>
+    </div>
+
+    <div class="explain good">
+        <strong> Solução:</strong> <code>Papagaio</code> expõe a ação <code>cantar()</code>
+        e lida internamente com a <code>Siringe</code>. O chamador só precisa conhecer
+        o <code>Papagaio</code> — seu vizinho direto.
+    </div>
+
+    <!-- === EXEMPLO 2: SISTEMA RH === -->
+    <div class="section-label">
+        <span class="badge bad"><span class="dot"></span>EXEMPLO 2 — VIOLAÇÃO</span>
+        <hr/>
+    </div>
+
+    <div class="panel is-bad delay-1">
+        <div class="panel-header">
+            <span class="panel-title"> Sem Lei de Demeter — SistemaRH.java</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="cm">// SistemaRH "atravessa" objetos para buscar o nome do departamento</span>
+<span class="kw">public class</span> <span class="ty">SistemaRH</span> {
+ <span class="kw">public void</span> <span class="fn">imprimirDepartamento</span>(<span class="ty">Funcionario</span> funcionario) {
+
+ <span class="cm">// Violação: encadeia 3 objetos que não pertencem a SistemaRH</span>
+ <span class="ty">String</span> nomeDept = <span class="hi">funcionario.getEmpresa().getDepartamento().getNome()</span>;
+ <span class="ty">System</span>.out.<span class="fn">println</span>(<span class="st">"Departamento: "</span> + nomeDept);
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Funcionario</span> {
+ <span class="kw">private</span> <span class="ty">Empresa</span> empresa;
+ <span class="kw">public</span> <span class="ty">Empresa</span> <span class="fn">getEmpresa</span>() { <span class="kw">return</span> empresa; }
+}
+
+<span class="kw">class</span> <span class="ty">Empresa</span> {
+ <span class="kw">private</span> <span class="ty">Departamento</span> departamento;
+ <span class="kw">public</span> <span class="ty">Departamento</span> <span class="fn">getDepartamento</span>() { <span class="kw">return</span> departamento; }
+}
+
+<span class="kw">class</span> <span class="ty">Departamento</span> {
+ <span class="kw">private</span> <span class="ty">String</span> nome;
+ <span class="kw">public</span> <span class="ty">String</span> <span class="fn">getNome</span>() { <span class="kw">return</span> nome; }
+}</pre>
+    </div>
+
+    <div class="explain bad">
+        <strong> Problema:</strong> <code>SistemaRH</code> conhece a estrutura interna de
+        <code>Funcionario</code>, <code>Empresa</code> <em>e</em> <code>Departamento</code>.
+        Qualquer mudança nessas classes obriga a alterar <code>SistemaRH</code> também —
+        alto acoplamento, baixa coesão.
+    </div>
+
+    <!-- === EXEMPLO 2: COM DEMETER === -->
+    <div class="section-label">
+        <span class="badge good"><span class="dot"></span>EXEMPLO 2 — SOLUÇÃO</span>
+        <hr/>
+    </div>
+
+    <div class="panel is-good delay-2">
+        <div class="panel-header">
+            <span class="panel-title"> Com Lei de Demeter — SistemaRH.java</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="cm">// Cada classe delega a responsabilidade para seu vizinho direto</span>
+<span class="kw">public class</span> <span class="ty">SistemaRH</span> {
+ <span class="kw">public void</span> <span class="fn">imprimirDepartamento</span>(<span class="ty">Funcionario</span> funcionario) {
+
+ <span class="cm">// SistemaRH só fala com Funcionario — seu vizinho direto</span>
+ <span class="ty">String</span> nomeDept = <span class="ok">funcionario.getNomeDoDepartamento()</span>;
+ <span class="ty">System</span>.out.<span class="fn">println</span>(<span class="st">"Departamento: "</span> + nomeDept);
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Funcionario</span> {
+ <span class="kw">private</span> <span class="ty">Empresa</span> empresa;
+
+ <span class="cm">// Funcionario delega para Empresa (seu vizinho)</span>
+ <span class="kw">public</span> <span class="ty">String</span> <span class="fn">getNomeDoDepartamento</span>() {
+ <span class="kw">return</span> empresa.<span class="fn">getNomeDoDepartamento</span>();
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Empresa</span> {
+ <span class="kw">private</span> <span class="ty">Departamento</span> departamento;
+
+ <span class="cm">// Empresa delega para Departamento (seu vizinho)</span>
+ <span class="kw">public</span> <span class="ty">String</span> <span class="fn">getNomeDoDepartamento</span>() {
+ <span class="kw">return</span> departamento.<span class="fn">getNome</span>();
+ }
+}
+
+<span class="kw">class</span> <span class="ty">Departamento</span> {
+ <span class="kw">private</span> <span class="ty">String</span> nome;
+ <span class="kw">public</span> <span class="ty">String</span> <span class="fn">getNome</span>() { <span class="kw">return</span> nome; }
+}</pre>
+    </div>
+
+    <div class="explain good">
+        <strong> Solução:</strong> <code>SistemaRH</code> só conhece <code>Funcionario</code>.
+        Cada classe passa a mensagem adiante sem expor sua estrutura interna.
+        Se <code>Departamento</code> mudar, apenas <code>Empresa</code> precisa ser ajustada.
+    </div>
+
+
+    <footer>
+        Lei de Demeter (LoD) &nbsp;·&nbsp; Princípio do Menor Conhecimento &nbsp;
+    </footer>
+
+</div>
+</body>
+</html>
